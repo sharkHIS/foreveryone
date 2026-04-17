@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>毛孩陪你 — 虛擬寵物</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FDF6EC;
+    --warm: #F5E6D0;
+    --brown: #8B6346;
+    --brown-light: #C4956A;
+    --brown-dark: #5C3D20;
+    --accent: #E8875A;
+    --accent2: #6BAE8F;
+    --accent3: #9B7EC8;
+    --text: #3A2818;
+    --text-soft: #7A5C44;
+    --text-muted: #B89A7A;
+    --border: rgba(139,99,70,0.15);
+    --border-med: rgba(139,99,70,0.25);
+    --shadow: 0 2px 20px rgba(90,50,20,0.08);
+    --shadow-lg: 0 8px 40px rgba(90,50,20,0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%238B6346' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    width: 100%;
+    padding: 1.5rem 2rem 1rem;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  header h1 {
+    font-family: 'Klee One', cursive;
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--brown-dark);
+    letter-spacing: 0.05em;
+  }
+
+  header p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 420px;
+    padding: 0 1rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---- BREED SELECT ---- */
+  #breed-select-screen {}
+
+  .section-title {
+    font-family: 'Klee One', cursive;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--brown-dark);
+    text-align: center;
+    margin-bottom: 0.4rem;
+  }
+  .section-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 1.25rem;
+    line-height: 1.6;
+  }
+
+  .species-tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+  }
+  .species-tab {
+    padding: 7px 28px;
+    border: 1.5px solid var(--border-med);
+    border-radius: 50px;
+    font-size: 0.88rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    background: white;
+    color: var(--text-soft);
+    transition: all 0.2s;
+  }
+  .species-tab.active {
+    background: var(--brown-dark);
+    color: white;
+    border-color: var(--brown-dark);
+  }
+
+  .breed-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .breed-card {
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 8px 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+    box-shadow: var(--shadow);
+  }
+  .breed-card:hover {
+    border-color: var(--brown-light);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .breed-card.selected {
+    border-color: var(--accent);
+    border-width: 2px;
+    background: #FFF5EE;
+  }
+  .breed-emoji {
+    font-size: 2.4rem;
+    line-height: 1;
+    display: block;
+    margin-bottom: 7px;
+  }
+  .breed-name {
+    font-size: 0.75rem;
+    color: var(--text-soft);
+    font-weight: 500;
+  }
+
+  .start-btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 50px;
+    font-size: 0.95rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    background: var(--brown-dark);
+    color: white;
+    letter-spacing: 0.1em;
+    transition: all 0.2s;
+    box-shadow: 0 4px 16px rgba(92,61,32,0.25);
+  }
+  .start-btn:hover:not(:disabled) {
+    background: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(232,135,90,0.35);
+  }
+  .start-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+
+  /* ---- MAIN GAME ---- */
+  #main-game { display: none; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  .name-input {
+    flex: 1;
+    padding: 8px 14px;
+    border: 1.5px solid var(--border-med);
+    border-radius: 50px;
+    font-size: 0.9rem;
+    font-family: 'Klee One', cursive;
+    background: white;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-input:focus { border-color: var(--brown-light); }
+  .name-input::placeholder { color: var(--text-muted); }
+
+  .level-pill {
+    background: var(--brown-dark);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 50px;
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+  }
+
+  .xp-wrap { margin-bottom: 1rem; }
+  .xp-track {
+    background: var(--warm);
+    border-radius: 50px;
+    height: 5px;
+    overflow: hidden;
+  }
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 50px;
+    transition: width 0.5s ease;
+  }
+  .xp-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  /* pet display */
+  .pet-stage {
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 24px;
+    padding: 2rem 1.5rem 1.5rem;
+    text-align: center;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+    min-height: 200px;
+    position: relative;
+    overflow: hidden;
+  }
+  .pet-stage::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(180deg, transparent, var(--warm));
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .pet-avatar {
+    font-size: 5rem;
+    line-height: 1;
+    display: block;
+    margin-bottom: 10px;
+    transition: transform 0.15s;
+  }
+  @keyframes bounce-in {
+    0%,100% { transform: scale(1) rotate(0deg); }
+    30% { transform: scale(1.25) rotate(-5deg); }
+    60% { transform: scale(0.9) rotate(4deg); }
+  }
+  @keyframes wiggle {
+    0%,100% { transform: translateX(0) rotate(0); }
+    20% { transform: translateX(-8px) rotate(-4deg); }
+    50% { transform: translateX(8px) rotate(4deg); }
+    80% { transform: translateX(-4px) rotate(-2deg); }
+  }
+  .pet-avatar.bounce { animation: bounce-in 0.45s ease; }
+  .pet-avatar.wiggle { animation: wiggle 0.5s ease; }
+
+  .pet-name-display {
+    font-family: 'Klee One', cursive;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--brown-dark);
+    margin-bottom: 4px;
+  }
+  .pet-mood-text {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-height: 20px;
+    line-height: 1.5;
+  }
+
+  .speech-bubble {
+    background: var(--warm);
+    border: 1px solid var(--border-med);
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    color: var(--text-soft);
+    margin-top: 10px;
+    max-width: 260px;
+    margin-left: auto;
+    margin-right: auto;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.3s, transform 0.3s;
+    position: relative;
+    z-index: 1;
+  }
+  .speech-bubble.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* stats */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .stat-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 8px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat-icon { font-size: 1.1rem; margin-bottom: 4px; display: block; }
+  .stat-label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 5px; }
+  .stat-track {
+    background: var(--warm);
+    border-radius: 50px;
+    height: 5px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+  .stat-fill {
+    height: 100%;
+    border-radius: 50px;
+    transition: width 0.4s ease;
+  }
+  .stat-val { font-size: 0.75rem; font-weight: 700; color: var(--brown); }
+
+  /* actions */
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .action-btn {
+    padding: 12px 10px;
+    border: 1.5px solid var(--border-med);
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    background: white;
+    color: var(--text-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.18s;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .action-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .action-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .action-btn:active:not(:disabled) { transform: scale(0.96); }
+  .action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .action-icon { font-size: 1.2rem; }
+
+  /* cooldown ring */
+  .cd-indicator {
+    position: absolute;
+    top: 4px; right: 5px;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .action-btn.on-cd .cd-indicator { opacity: 1; }
+
+  /* talk */
+  .talk-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .talk-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .talk-row {
+    display: flex;
+    gap: 8px;
+  }
+  .talk-input {
+    flex: 1;
+    padding: 9px 14px;
+    border: 1.5px solid var(--border-med);
+    border-radius: 50px;
+    font-size: 0.88rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .talk-input:focus { border-color: var(--brown-light); }
+  .talk-input::placeholder { color: var(--text-muted); }
+  .talk-send {
+    padding: 9px 18px;
+    border: 1.5px solid var(--border-med);
+    border-radius: 50px;
+    font-size: 0.88rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    background: var(--brown-dark);
+    color: white;
+    transition: all 0.2s;
+  }
+  .talk-send:hover { background: var(--accent); }
+
+  /* floating paws deco */
+  .deco {
+    position: fixed;
+    font-size: 1.2rem;
+    opacity: 0.06;
+    pointer-events: none;
+    animation: float-deco 12s ease-in-out infinite;
+    z-index: 0;
+  }
+  @keyframes float-deco {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-12px) rotate(8deg); }
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--brown-dark);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 50px;
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 440px) {
+    .pet-avatar { font-size: 4rem; }
+    .breed-emoji { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- deco paws -->
+<div class="deco" style="top:8%;left:6%;animation-delay:0s">🐾</div>
+<div class="deco" style="top:15%;right:8%;animation-delay:2s;font-size:0.9rem">🐾</div>
+<div class="deco" style="top:55%;left:3%;animation-delay:4s;font-size:0.8rem">🐾</div>
+<div class="deco" style="top:70%;right:5%;animation-delay:6s">🐾</div>
+<div class="deco" style="top:88%;left:12%;animation-delay:3s;font-size:0.7rem">🐾</div>
+
+<header>
+  <h1>🐾 毛孩陪你</h1>
+  <p>給無法養寵物的你，一個永遠在這裡的毛孩</p>
+</header>
+
+<div class="container">
+
+  <!-- BREED SELECT -->
+  <div id="breed-select-screen">
+    <p class="section-title">選擇你的夥伴</p>
+    <p class="section-sub">牠會在這裡陪著你<br>不管你開心還是難過</p>
+
+    <div class="species-tabs">
+      <button class="species-tab active" onclick="switchSpecies('cat')">🐱 貓咪</button>
+      <button class="species-tab" onclick="switchSpecies('dog')">🐶 狗狗</button>
+    </div>
+
+    <div class="breed-grid" id="breed-grid"></div>
+
+    <button class="start-btn" id="start-btn" disabled onclick="startGame()">開始陪伴 →</button>
+  </div>
+
+  <!-- MAIN GAME -->
+  <div id="main-game">
+    <div class="top-bar">
+      <input type="text" class="name-input" id="pet-name-input" placeholder="幫牠取個名字..." maxlength="10" oninput="updateName()">
+      <div class="level-pill" id="level-pill">Lv. 1</div>
+    </div>
+
+    <div class="xp-wrap">
+      <div class="xp-track">
+        <div class="xp-fill" id="xp-fill" style="width:0%"></div>
+      </div>
+      <div class="xp-label" id="xp-label">0 / 100 xp</div>
+    </div>
+
+    <div class="pet-stage">
+      <span class="pet-avatar" id="pet-avatar">🐱</span>
+      <div class="pet-name-display" id="pet-name-display">你的毛孩</div>
+      <div class="pet-mood-text" id="pet-mood-text">剛剛認識你，有點害羞...</div>
+      <div class="speech-bubble" id="speech-bubble"></div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-icon">🍖</span>
+        <div class="stat-label">飽足</div>
+        <div class="stat-track"><div class="stat-fill" id="fill-food" style="width:70%;background:#EF9F27"></div></div>
+        <div class="stat-val" id="val-food">70</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">💛</span>
+        <div class="stat-label">開心</div>
+        <div class="stat-track"><div class="stat-fill" id="fill-happy" style="width:60%;background:#E8875A"></div></div>
+        <div class="stat-val" id="val-happy">60</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">✨</span>
+        <div class="stat-label">精神</div>
+        <div class="stat-track"><div class="stat-fill" id="fill-energy" style="width:80%;background:#6BAE8F"></div></div>
+        <div class="stat-val" id="val-energy">80</div>
+      </div>
+    </div>
+
+    <div class="actions-grid">
+      <button class="action-btn" id="btn-feed" onclick="doAction('feed')">
+        <span class="action-icon">🍖</span> 餵食
+        <span class="cd-indicator" id="cd-feed"></span>
+      </button>
+      <button class="action-btn" id="btn-pet" onclick="doAction('pet')">
+        <span class="action-icon">✋</span> 摸摸
+        <span class="cd-indicator" id="cd-pet"></span>
+      </button>
+      <button class="action-btn" id="btn-play" onclick="doAction('play')">
+        <span class="action-icon">🎾</span> 玩耍
+        <span class="cd-indicator" id="cd-play"></span>
+      </button>
+      <button class="action-btn" id="btn-sleep" onclick="doAction('sleep')">
+        <span class="action-icon">💤</span> 睡覺
+        <span class="cd-indicator" id="cd-sleep"></span>
+      </button>
+    </div>
+
+    <div class="talk-card">
+      <div class="talk-label">💬 跟牠說說話</div>
+      <div class="talk-row">
+        <input type="text" class="talk-input" id="talk-input" placeholder="今天怎麼樣？孤單嗎？" maxlength="50" onkeydown="if(event.key==='Enter')talkToPet()">
+        <button class="talk-send" onclick="talkToPet()">說</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = [
+  {id:'scottish',name:'折耳貓',emoji:'😺'},
+  {id:'persian',name:'波斯貓',emoji:'🐱'},
+  {id:'orange',name:'橘貓',emoji:'🐈'},
+  {id:'british',name:'英短',emoji:'😸'},
+  {id:'siamese',name:'暹羅貓',emoji:'🐈‍⬛'},
+  {id:'ragdoll',name:'布偶貓',emoji:'😻'},
+];
+const DOGS = [
+  {id:'shiba',name:'柴犬',emoji:'🐕'},
+  {id:'poodle',name:'貴賓狗',emoji:'🐩'},
+  {id:'husky',name:'哈士奇',emoji:'🐺'},
+  {id:'golden',name:'黃金獵犬',emoji:'🦮'},
+  {id:'corgi',name:'柯基',emoji:'🐕‍🦺'},
+  {id:'pug',name:'巴哥',emoji:'🐶'},
+];
+
+const MOODS = {
+  cat: {
+    great:['眯眼發出呼嚕聲，很滿足','在原地轉了三圈，心情超好','翻肚皮，讓你摸了又摸'],
+    good: ['懶洋洋打了個哈欠，還不錯','靜靜陪在你旁邊','舔了舔爪子，有點開心'],
+    ok:   ['坐著發呆，想著什麼','搖搖尾巴，還好啦','左顧右盼，有點無聊'],
+    bad:  ['耳朵壓平，不太開心','把頭轉開不理你','發出輕微嘶嘶聲，需要關注'],
+  },
+  dog: {
+    great:['興奮地轉圈圈，停不下來！','尾巴搖得飛起來，好開心！','撲上來想舔你的臉'],
+    good: ['張嘴吐舌，看起來很快樂','趴在你腳邊撒嬌','滿足地搖著尾巴'],
+    ok:   ['安靜地坐著陪你','打了個大哈欠','抬頭望望你'],
+    bad:  ['垂頭喪氣，沒什麼精神','發出輕輕嗚咽聲','躲到角落，需要你陪'],
+  }
+};
+
+const TALK = {
+  cat: {
+    love:    ['喵～感受到滿滿的愛！','咕嚕咕嚕...好喜歡你','用頭蹭蹭你表示感謝'],
+    sad:     ['感受到你的心情...靠過去蹭你','喵嗚...牠懂的，陪著你','把小爪子放到你手上'],
+    food:    ['眼睛立刻亮了！','喵喵喵！要吃東西！','圍著你腿邊轉轉轉'],
+    default: ['歪頭看著你，豎起耳朵','喵嗚？好像聽懂了一點點','認真聽你說，眼神專注'],
+  },
+  dog: {
+    love:    ['汪汪汪！尾巴要飛走了！','撲上來撒嬌，好興奮！','舔了你一臉，代表我愛你！'],
+    sad:     ['走過來，把頭靠在你腿上','輕輕舔你的手，安慰你','安靜地陪著你，不吵不鬧'],
+    food:    ['汪汪汪！食物！食物！','立刻坐好等待，超乖的','口水快滴下來了...'],
+    default: ['豎起耳朵認真聽','歪頭歪頭歪頭','汪！好像聽懂了！'],
+  }
+};
+
+const ACTIONS = {
+  feed:  {food:+25,happy:+5, energy:0,  cd:8000,  msgs:['大口大口吃光光！','舔嘴巴，很滿足','最喜歡吃飯了！']},
+  pet:   {food:0,  happy:+20,energy:+5, cd:5000,  msgs:['閉眼享受摸摸','呼嚕呼嚕...','輕輕蹭你的手']},
+  play:  {food:-10,happy:+25,energy:-15,cd:12000, msgs:['玩得超開心！','跑來跑去停不下來','太好玩了！']},
+  sleep: {food:0,  happy:+5, energy:+30,cd:20000, msgs:['呼呼睡著了...','打了個大哈欠就倒了','睡得好香好香']},
+};
+
+let G = {
+  species:'cat', breed:null, name:'',
+  food:70, happy:60, energy:80,
+  xp:0, level:1,
+};
+let cooldowns = {};
+
+function switchSpecies(s) {
+  G.species = s; G.breed = null;
+  document.querySelectorAll('.species-tab').forEach((t,i)=>{
+    t.classList.toggle('active',(i===0&&s==='cat')||(i===1&&s==='dog'));
+  });
+  renderBreeds();
+  document.getElementById('start-btn').disabled = true;
+}
+
+function renderBreeds() {
+  const list = G.species==='cat'?CATS:DOGS;
+  document.getElementById('breed-grid').innerHTML = list.map(b=>`
+    <div class="breed-card ${G.breed&&G.breed.id===b.id?'selected':''}" onclick="selectBreed('${b.id}')">
+      <span class="breed-emoji">${b.emoji}</span>
+      <span class="breed-name">${b.name}</span>
+    </div>
+  `).join('');
+}
+
+function selectBreed(id) {
+  const list = G.species==='cat'?CATS:DOGS;
+  G.breed = list.find(b=>b.id===id);
+  renderBreeds();
+  document.getElementById('start-btn').disabled = false;
+}
+
+function startGame() {
+  document.getElementById('breed-select-screen').style.display='none';
+  document.getElementById('main-game').style.display='block';
+  refreshAll();
+  setInterval(tick, 10000);
+  setInterval(checkCooldowns, 500);
+}
+
+function updateName() {
+  G.name = document.getElementById('pet-name-input').value;
+  document.getElementById('pet-name-display').textContent = G.name || '你的毛孩';
+}
+
+function moodLevel() {
+  const a = (G.food+G.happy+G.energy)/3;
+  return a>=75?'great':a>=55?'good':a>=35?'ok':'bad';
+}
+
+function moodEmoji() {
+  const m = moodLevel(), s = G.species;
+  const map = {
+    cat:{great:'😸',good:'😺',ok:'🐱',bad:'😾'},
+    dog:{great:'🐕',good:'🐶',ok:'🐕',bad:'😿'},
+  };
+  return map[s][m];
+}
+
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+
+function refreshAll() {
+  document.getElementById('pet-avatar').textContent = moodEmoji();
+  document.getElementById('pet-mood-text').textContent = pick(MOODS[G.species][moodLevel()]);
+  const clamp = v=>Math.max(0,Math.min(100,Math.round(v)));
+  ['food','happy','energy'].forEach(k=>{
+    G[k]=clamp(G[k]);
+    const pct = G[k]+'%';
+    document.getElementById('fill-'+k).style.width = pct;
+    document.getElementById('val-'+k).textContent = G[k];
+    const low = G[k]<30;
+    const colors={food:'#EF9F27',happy:'#E8875A',energy:'#6BAE8F'};
+    document.getElementById('fill-'+k).style.background = low?'#E24B4A':colors[k];
+  });
+  const needed = G.level*100;
+  document.getElementById('xp-fill').style.width = Math.round(G.xp/needed*100)+'%';
+  document.getElementById('xp-label').textContent = G.xp+' / '+needed+' xp';
+  document.getElementById('level-pill').textContent = 'Lv. '+G.level;
+}
+
+function showBubble(text) {
+  const b = document.getElementById('speech-bubble');
+  b.textContent = text;
+  b.classList.add('show');
+  clearTimeout(b._t);
+  b._t = setTimeout(()=>b.classList.remove('show'), 3500);
+}
+
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function animatePet(type) {
+  const el = document.getElementById('pet-avatar');
+  el.classList.remove('bounce','wiggle');
+  void el.offsetWidth;
+  el.classList.add(type==='play'?'wiggle':'bounce');
+  setTimeout(()=>el.classList.remove('bounce','wiggle'),500);
+}
+
+function gainXP(n) {
+  G.xp += n;
+  const needed = G.level*100;
+  if(G.xp>=needed){ G.xp-=needed; G.level++; showToast('🎉 升級啦！現在是 Lv.'+G.level+'！'); }
+}
+
+function doAction(type) {
+  const now = Date.now();
+  if(cooldowns[type]&&now<cooldowns[type]) return;
+  const cfg = ACTIONS[type];
+  cooldowns[type] = now+cfg.cd;
+  G.food+=cfg.food; G.happy+=cfg.happy; G.energy+=cfg.energy;
+  animatePet(type);
+  showBubble(pick(cfg.msgs));
+  gainXP(10);
+  setTimeout(refreshAll, 100);
+}
+
+function checkCooldowns() {
+  const now = Date.now();
+  Object.keys(ACTIONS).forEach(type=>{
+    const btn = document.getElementById('btn-'+type);
+    const cd = document.getElementById('cd-'+type);
+    if(!btn) return;
+    if(cooldowns[type]&&now<cooldowns[type]) {
+      const rem = Math.ceil((cooldowns[type]-now)/1000);
+      btn.disabled = true;
+      btn.classList.add('on-cd');
+      cd.textContent = rem+'s';
+    } else {
+      btn.disabled = false;
+      btn.classList.remove('on-cd');
+      cd.textContent = '';
+    }
+  });
+}
+
+function talkToPet() {
+  const inp = document.getElementById('talk-input');
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = '';
+  const lo = text;
+  let cat;
+  if(/愛|喜歡|好棒|你好|可愛|最棒|愛你|謝謝/.test(lo)) cat='love';
+  else if(/難過|傷心|哭|孤單|累|煩|不開心|孤獨|想你|壓力/.test(lo)) cat='sad';
+  else if(/吃|食物|餓|飯|零食|餅乾/.test(lo)) cat='food';
+  else cat='default';
+  G.happy = Math.min(100, G.happy+8);
+  animatePet('bounce');
+  showBubble(pick(TALK[G.species][cat]));
+  gainXP(5);
+  setTimeout(refreshAll,100);
+}
+
+renderBreeds();
+</script>
+</body>
+</html>
